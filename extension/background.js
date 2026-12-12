@@ -21,7 +21,7 @@ async function readCount() {
     const count = Number(result[STORAGE_KEY] ?? 0);
     return Number.isSafeInteger(count) && count >= 0 ? count : 0;
   } catch (error) {
-    console.error("[CTF-Blocker] Failed to read count", error);
+    console.error("[IPTUBE] Failed to read count", error);
     return 0;
   }
 }
@@ -30,7 +30,7 @@ async function writeCount(next) {
   try {
     await chrome.storage.local.set({ [STORAGE_KEY]: next });
   } catch (error) {
-    console.error("[CTF-Blocker] Failed to persist count", error);
+    console.error("[IPTUBE] Failed to persist count", error);
   }
 }
 
@@ -43,10 +43,13 @@ function incrementBlockedCount() {
   });
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
-  await enqueueCountOperation(() => writeCount(0));
+chrome.runtime.onInstalled.addListener(async (details) => {
+  // Only a fresh install starts the counter at zero; extension and browser
+  // updates keep the user's total.
+  if (details?.reason === "install") {
+    await enqueueCountOperation(() => writeCount(0));
+  }
   await AdBlockingService.sync().catch(console.error);
-  console.info("[CTF-Blocker] Ready. YouTube site data preserved.");
 });
 
 if (chrome.declarativeNetRequest?.onRuleMatchedDebug) {
@@ -111,14 +114,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
-  if (message?.type === "INCREMENT_BLOCK_COUNT") {
-    incrementBlockedCount().then((blockedRequestCount) => {
-      sendResponse({ blockedRequestCount });
-    });
-    return true;
-  }
-
   if (message?.type === "RESET_BLOCK_STATS") {
+    // Only the popup may reset the counter.
+    if (
+      sender.id !== chrome.runtime.id ||
+      !sender.url?.startsWith(chrome.runtime.getURL(""))
+    )
+      return false;
     enqueueCountOperation(() => writeCount(0)).then(() =>
       sendResponse({ ok: true })
     );

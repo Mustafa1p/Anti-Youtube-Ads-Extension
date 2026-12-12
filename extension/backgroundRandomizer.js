@@ -26,8 +26,6 @@
         "--st-bg-image",
         `url('${imageUrl}')`
       );
-
-      console.log("[Stranger Things] Upside Down shifted to:", selectedImage);
     } catch (e) {
       console.warn("[Stranger Things] Failed to shift reality:", e);
     }
@@ -171,7 +169,6 @@
   function setPhase(phase) {
     if (currentPhase === phase) return;
     currentPhase = phase;
-    console.log(`[Stranger Things] Phase shifted to: ${phase}`);
     document.body.classList.remove(
       "st-burning-mode",
       "st-intense",
@@ -200,7 +197,6 @@
 
   /* --- AMBILIGHT VISUALIZER LOGIC --- */
   function startAmbilight() {
-    console.log("[Stranger Things] Ambilight Active");
     ambilightActive = true;
     document.body.classList.add("st-ambilight-active");
 
@@ -269,7 +265,8 @@
   }
 
   function stopAmbilight() {
-    console.log("[Stranger Things] Ambilight Stopped");
+    // Only clean up what an active ambilight owns; navigation calls this often.
+    if (!ambilightActive) return;
     ambilightActive = false;
     document.body.classList.remove("st-ambilight-active");
     if (ambilightLoopId) cancelAnimationFrame(ambilightLoopId);
@@ -338,7 +335,5 @@
 
     // 3. Logo Check: Ensure our custom header remains
     setTimeout(injectStrangerThingsLogo, 500);
-
-    console.log("[Stranger Things] Navigation detected - State refreshed.");
   });
 })();

@@ -43,11 +43,23 @@ function runtimeFiles() {
         for (const argument of match[1].matchAll(/["']([^"']+)["']/g))
           add(relative(argument[1]));
       }
+      // Scripts registered at runtime with chrome.scripting.registerContentScripts.
+      for (const match of script.matchAll(
+        /\bSCRIPT_FILES\s*=\s*Object\.freeze\(\[([^\]]+)\]\)/g
+      )) {
+        for (const argument of match[1].matchAll(/["']([^"']+)["']/g))
+          add(relative(argument[1]));
+      }
     }
   }
   add("manifest.json");
   add(manifest.background.service_worker);
   add(manifest.action.default_popup);
+  for (const icon of [
+    ...Object.values(manifest.icons || {}),
+    ...Object.values(manifest.action.default_icon || {})
+  ])
+    add(icon);
   for (const entry of manifest.content_scripts) {
     for (const name of [...(entry.js || []), ...(entry.css || [])]) add(name);
   }

@@ -95,23 +95,28 @@ After updating extension files, reload the extension and refresh YouTube once. S
 
 ## What you get
 
-| Feature                   | What it does                                                                          | Default                             |
-| ------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------- |
-| Theme Studio              | Nine saved visual themes with immediate switching across open YouTube tabs            | Stranger Things                     |
-| GitHub updates            | Six-hour release checks, NEW badge, manual checking, and a download/install guide     | Automatic checking                  |
-| Ad cleanup                | Scoped ad-serving rules, successful-player response cleanup, and native skip buttons  | On                                  |
-| SponsorBlock              | Skips selected community-marked segments; seven categories are available              | Off; sponsors selected when enabled |
-| Highest available quality | Requests the highest resolution exposed by YouTube's current player                   | Off                                 |
-| Audio mode                | Hides the video picture while retaining sound and player controls                     | Off                                 |
-| Sharper thumbnails        | Tries higher-resolution artwork and keeps the original when an upgrade is unavailable | Off                                 |
-| On-screen clock           | Shows your local time, including within the fullscreen player                         | Off                                 |
-| Hide header logo          | Hides the themed header logo                                                          | Off                                 |
-| Reduce theme motion       | Stops decorative theme animations                                                     | Off                                 |
-| Cinematic effects         | Enables the Stranger Things timeline and saved ambilight videos                       | On                                  |
-| Playback extras           | Volume boost up to 500%, a loop button, and spatial audio simulation                  | Available in the player             |
-| Cleaner browsing          | Shorts filtering, end-screen removal, and recommendation curation                     | On                                  |
+| Feature                   | What it does                                                                                                   | Default                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Theme Studio              | Nine saved visual themes with immediate switching across open YouTube tabs                                     | Stranger Things                     |
+| GitHub updates            | Six-hour release checks, NEW badge, manual checking, and a download/install guide                              | Automatic checking                  |
+| Ad cleanup                | Scoped ad-serving rules, successful-player response cleanup, and native skip buttons                           | On                                  |
+| SponsorBlock              | Skips selected community-marked segments (eight categories), marks them on the progress bar, and offers Unskip | Off; sponsors selected when enabled |
+| Highest available quality | Requests the highest resolution exposed by YouTube's current player                                            | Off                                 |
+| Audio mode                | Hides the video picture while retaining sound and player controls                                              | Off                                 |
+| Sharper thumbnails        | Tries higher-resolution artwork and keeps the original when an upgrade is unavailable                          | Off                                 |
+| On-screen clock           | Shows your local time, including within the fullscreen player                                                  | Off                                 |
+| Hide header logo          | Hides the themed header logo                                                                                   | Off                                 |
+| Reduce theme motion       | Stops decorative theme animations                                                                              | Off                                 |
+| Cinematic effects         | Enables the Stranger Things timeline and saved ambilight videos                                                | On                                  |
+| Volume boost              | Extends the player slider to 500%; arrow keys adjust it while the player has focus                             | On                                  |
+| Player buttons            | A loop button and spatial audio simulation in the player controls                                              | On                                  |
+| Hide Shorts / end screens | Hides Shorts shelves, cards and results, and end-of-video cards (CSS only)                                     | On                                  |
+| Comments below the video  | Hides the side comments panel in the wide two-column layout                                                    | On                                  |
+| Four-column home grid     | Uses four columns on wide windows (1280px and up)                                                              | On                                  |
+| Smart sidebar             | Moves recommendations similar to the current video to the top; nothing is removed                              | Off                                 |
+| Related filter            | Selects the sidebar's "Related" chip once per video                                                            | Off                                 |
 
-Settings apply to open YouTube tabs. Quality selection uses YouTube's available streams and internal player methods: it cannot unlock Premium-only formats or create a resolution the video does not offer. Audio mode is a visual mode; it does **not** promise audio-only network traffic or reduced bandwidth. Spatial audio is an effect, not certified Dolby Atmos decoding.
+Every feature has its own switch in the popup, and settings apply to open YouTube tabs. The popup also shows the blocked-request count (unpacked installs) and a **Reload YouTube tabs** button after the blocking mode changes. Quality selection uses YouTube's available streams and internal player methods: it cannot unlock Premium-only formats or create a resolution the video does not offer. Audio mode is a visual mode; it does **not** promise audio-only network traffic or reduced bandwidth. Spatial audio is an effect, not certified Dolby Atmos decoding.
 
 ## Enter the Upside Down
 
@@ -169,7 +174,7 @@ flowchart LR
     M --> F
 ```
 
-- **Before the page starts:** saved settings enable scoped ad-serving rules. Page cleanup waits for the stored mode, preserves identity and integrity data, and only prunes exact ad fields from successful player responses. YouTube storage is preserved.
+- **Before the page starts:** saved settings enable scoped ad-serving rules and register the page-world cleanup at `document_start`, so the first player response of a page load is covered. Page cleanup preserves identity and integrity data, and only prunes exact ad fields from successful player responses. YouTube storage is preserved. Layout switches are applied as root CSS classes before the page paints.
 - **After the page is ready:** feature scripts attach controls, batch DOM cleanup, follow YouTube navigation, and apply local preferences.
 - **For segment skipping:** the service worker validates the video ID, checks the saved opt-in, queries SponsorBlock, filters its response, and caches results. The content script ignores stale navigation responses and merges overlapping skips.
 - **For themes:** the popup saves an allowlisted theme ID, open YouTube tabs apply its local palette and artwork, and Original restores native branding and appearance.
@@ -195,12 +200,14 @@ Preferences and ambilight video IDs are stored in `chrome.storage.local`. The ex
 | `storage`                       | Theme and feature preferences, ambilight IDs, counters, and cached update metadata             |
 | `alarms`                        | Schedule GitHub release checks every six hours                                                 |
 | `declarativeNetRequest`         | Scoped YouTube ad-serving rules                                                                |
-| `declarativeNetRequestFeedback` | Request-count diagnostics in unpacked development builds                                       |
-| YouTube and Googlevideo hosts   | YouTube page integration and network rules                                                     |
-| `sponsorblock.inf.re`           | Optional SponsorBlock lookup                                                                   |
+| `declarativeNetRequestFeedback` | Blocked-request count shown in the popup (available for unpacked installs)                     |
+| `scripting`                     | Registers the early page cleanup only while ad blocking is on                                  |
+| `www.youtube.com`               | YouTube page integration and network rules                                                     |
+| `sponsor.ajay.app`              | Optional SponsorBlock lookup (official API)                                                    |
+| `sponsorblock.inf.re`           | SponsorBlock mirror, used only when the official API is unreachable or overloaded              |
 | `api.github.com`                | Public latest-release metadata; no cookies, account token, video IDs, or browsing history sent |
 
-The extension does not clear YouTube cookies, site storage, IndexedDB, or service workers. It does not request browsing-data, scripting, or active-tab permissions. Theme logos and backgrounds are bundled locally.
+The extension does not clear YouTube cookies, site storage, IndexedDB, or service workers. It does not request browsing-data, tabs, or active-tab permissions; `scripting` is used only to register the extension's own bundled cleanup file. Theme logos and backgrounds are bundled locally.
 
 ## Contributing
 
@@ -218,24 +225,26 @@ npm run package
 
 The package is written to `dist/iptube-browser-extension.zip`. Extract it and load its `extension` directory. Packaging uses a runtime file list derived from the manifest, popup dependencies, and service-worker imports. Browser-generated metadata, development helpers, and unrelated files are excluded. GitHub Actions runs tests and attaches the ZIP as a build artifact; downloading Actions artifacts requires GitHub access.
 
-| File                                                         | Responsibility                                                                  |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `extension/manifest.json`                                    | Permissions, script order, page worlds, and assets                              |
-| `background.js`, `sponsorBlockService.js`                    | Counters and optional segment lookup                                            |
-| `featureSettings.js`, `videoSettings.js`                     | Typed settings, video validation, and persistence                               |
-| `earlyPatch.js`, `playbackSafety.js`, `adBlockingService.js` | Scoped player cleanup, saved blocking mode and recovery                         |
-| `contentScript.js`, `contentConfig.js`                       | Startup, ad cleanup, selectors, and DOM observation                             |
-| `sidebar.js`, `mediaControls.js`, `branding.js`              | Recommendation filtering, media tools, and branding                             |
-| `browserFeatures.js`, `playerQuality.js`                     | Desktop enhancements and quality bridge                                         |
-| `backgroundRandomizer.js`, `style.css`                       | Backgrounds, timeline, and ambilight                                            |
-| `themeSettings.js`, `themeController.js`, `themes.css`       | Shared theme catalog, scoped palettes, live application, and native restoration |
-| `themePicker.js`                                             | Theme grid, selected state, and serialized selection saves                      |
-| `updateService.js`, `updatePopup.js`                         | GitHub release validation, caching, alarms, badges, and update UI               |
-| `popup.html`, `popup.css`, `popup.js`                        | Settings interface                                                              |
+| File                                                                                | Responsibility                                                                  |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `extension/manifest.json`                                                           | Permissions, script order, page worlds, and assets                              |
+| `background.js`, `sponsorBlockService.js`                                           | Counters and optional segment lookup                                            |
+| `featureSettings.js`, `videoSettings.js`                                            | Typed settings, video validation, and persistence                               |
+| `earlyPatch.js`, `earlyCleanupFlag.js`, `playbackSafety.js`, `adBlockingService.js` | Scoped player cleanup, early registration, saved blocking mode and recovery     |
+| `contentScript.js`, `contentConfig.js`                                              | Startup, ad cleanup, selectors, and DOM observation                             |
+| `pageSettings.js`, `layout.css`                                                     | Early root classes and CSS-only page cleanup and layout switches                |
+| `sidebar.js`, `videoContext.js`                                                     | Optional smart sidebar ordering and the current video's public metadata         |
+| `mediaControls.js`                                                                  | Volume boost, loop and spatial audio                                            |
+| `browserFeatures.js`, `playerQuality.js`                                            | Desktop enhancements and quality bridge                                         |
+| `backgroundRandomizer.js`, `style.css`                                              | Backgrounds, timeline, and ambilight                                            |
+| `themeSettings.js`, `themeController.js`, `themes.css`                              | Shared theme catalog, scoped palettes, live application, and native restoration |
+| `themePicker.js`                                                                    | Theme grid, selected state, and serialized selection saves                      |
+| `updateService.js`, `updatePopup.js`                                                | GitHub release validation, caching, alarms, badges, and update UI               |
+| `popup.html`, `popup.css`, `popup.js`                                               | Settings interface                                                              |
 
 Paths in the table are inside `extension/`. Classic content scripts share an isolated-world scope and must retain the manifest loading order. MAIN-world scripts cannot directly access extension storage.
 
-Automated checks cover syntax, manifest assets, script loading, settings validation, counter concurrency, SponsorBlock lookup/caching, network errors, quality selection, overlap handling, stale navigation responses, theme persistence, version comparison, release validation, and offline update checks.
+Automated checks cover syntax, manifest assets, script loading, settings validation, counter concurrency and preservation across updates, early cleanup registration, SponsorBlock lookup/caching/fallback/Unskip, network errors, quality selection, overlap handling, stale navigation responses, volume levels, spatial audio routing, player-scoped arrow keys, loop preference, smart sidebar ordering, theme persistence, version comparison, release validation, and offline update checks. `npm run test:verify` re-introduces 11 known bugs in temporary copies and confirms each is caught.
 
 Optional browser runtime checks require Playwright and its Chromium browser:
 

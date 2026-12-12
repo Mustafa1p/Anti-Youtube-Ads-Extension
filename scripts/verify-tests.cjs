@@ -13,7 +13,75 @@ const cases = [
     from: "pendingCountOperation.then(operation)",
     to: "Promise.resolve().then(operation)",
     testFile: "extension.test.cjs",
-    testName: "concurrent requests do not lose blocked-count increments"
+    testName: "concurrent blocked requests do not lose counter increments"
+  },
+  {
+    name: "browser or extension updates erase the blocked counter",
+    file: "background.js",
+    from: 'if (details?.reason === "install") {',
+    to: "if (details) {",
+    testFile: "extension.test.cjs",
+    testName: "updates of the extension or browser keep the blocked counter"
+  },
+  {
+    name: "volume applied twice (squared loudness)",
+    file: "mediaControls.js",
+    from: "? Math.max(1, superVolumePercent / 100)",
+    to: "? superVolumePercent / 100",
+    testFile: "media.test.cjs",
+    testName: "the heard level matches the volume slider below and above 100%"
+  },
+  {
+    name: "spatial audio paths stack on every toggle",
+    file: "mediaControls.js",
+    from: "  source.disconnect();\n",
+    to: "\n",
+    testFile: "media.test.cjs",
+    testName:
+      "spatial audio can be toggled repeatedly without stacking audio paths"
+  },
+  {
+    name: "suspended audio context silences playback",
+    file: "mediaControls.js",
+    from: 'if (superVolumeAudioCtx.state !== "running") {',
+    to: "if (false) {",
+    testFile: "media.test.cjs",
+    testName:
+      "a suspended audio context never silences playback before a user gesture"
+  },
+  {
+    name: "arrow keys hijacked outside the player",
+    file: "mediaControls.js",
+    from: "|| !isPlayerKeyTarget(event.target)",
+    to: "",
+    testFile: "media.test.cjs",
+    testName: "arrow keys change volume only while the player has focus"
+  },
+  {
+    name: "saved loop preference overrides YouTube's own loop",
+    file: "mediaControls.js",
+    from: "  if (loopAppliedKey === key) {",
+    to: "  if (false) {",
+    testFile: "media.test.cjs",
+    testName:
+      "the saved loop preference applies once per video and never overrides YouTube's own loop"
+  },
+  {
+    name: "SponsorBlock gives up when the official server is down",
+    file: "sponsorBlockService.js",
+    from: "if (response.status === 429 || response.status >= 500) continue;",
+    to: "if (response.status === 429 || response.status >= 500) return [];",
+    testFile: "features.test.cjs",
+    testName:
+      "SponsorBlock uses the official API and falls back to the mirror only when it fails"
+  },
+  {
+    name: "smart sidebar keeps its order after being switched off",
+    file: "sidebar.js",
+    from: 'for (const child of container.children) child.style.removeProperty("order");',
+    to: "",
+    testFile: "sidebar.test.cjs",
+    testName: "the smart sidebar reorders recommendations without removing any"
   },
   {
     name: "SponsorBlock ignores the saved opt-in",
@@ -85,5 +153,5 @@ try {
   fs.rmSync(temporaryRoot, { recursive: true, force: true });
 }
 console.log(
-  "All 3 deliberately introduced regressions were caught. Production files were unchanged."
+  `All ${cases.length} deliberately introduced regressions were caught. Production files were unchanged.`
 );

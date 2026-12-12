@@ -1,0 +1,289 @@
+/*
+ * Feature-gated page layout and cleanup. Every rule here applies only while its
+ * root class (set by pageSettings.js from the popup toggles) or the ad-cleanup
+ * attribute (set by playbackSafety.js) is present. Elements are hidden, never
+ * removed, so YouTube keeps ownership of its own DOM nodes.
+ */
+
+/* ===== AD CLEANUP (follows the "YouTube ad blocking" toggle) ===== */
+html[data-iptube-ad-cleanup="on"]
+  :is(
+    ytd-promoted-video-renderer,
+    ytd-promoted-sparkles-text-search-renderer,
+    ytd-promoted-sparkles-web-renderer,
+    ytd-in-feed-ad-layout-renderer,
+    ytd-display-ad-renderer,
+    ytd-companion-slot-renderer,
+    ytd-ad-slot-renderer,
+    ytd-player-legacy-desktop-watch-ads-renderer,
+    #player-ads,
+    #masthead-ad,
+    ytd-action-companion-ad-renderer,
+    ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"],
+    ytd-premium-upsell-renderer,
+    ytd-premium-upsell-dialog-renderer,
+    yt-upsell-dialog-renderer,
+    .premium-yoodle,
+    .ytd-premium-subscription-offer-renderer,
+    ytd-engagement-panel-section-list-renderer[target-id*="premium"],
+    [data-testid*="premium-upsell"]
+  ):not(
+    :has(ytd-enforcement-message-view-model, ytd-enforcement-message-renderer)
+  ) {
+  display: none !important;
+}
+
+/* Home feed cards that only wrap an ad, and cards with no content. A card that
+   is still loading is hidden only while it is empty, then shows normally. */
+html[data-iptube-ad-cleanup="on"]
+  ytd-rich-item-renderer:is(
+    :has(
+      ytd-display-ad-renderer,
+      ytd-ad-slot-renderer,
+      ytd-promoted-video-renderer,
+      ytd-in-feed-ad-layout-renderer
+    ),
+    :has(> #content:empty)
+  ) {
+  display: none !important;
+}
+
+html[data-iptube-ad-cleanup="on"]
+  ytd-notification-action-renderer:has(
+    [aria-label*="Premium"],
+    [aria-label*="enhanced quality"]
+  ) {
+  display: none !important;
+}
+
+/* ===== HIDE SHORTS ===== */
+html.iptube-hide-shorts
+  :is(
+    ytd-reel-shelf-renderer,
+    ytd-rich-shelf-renderer[is-shorts],
+    ytd-rich-section-renderer:has(
+      ytd-rich-shelf-renderer[is-shorts],
+      ytm-shorts-lockup-view-model,
+      ytm-shorts-lockup-view-model-v2
+    ),
+    ytd-rich-item-renderer:has(
+      ytm-shorts-lockup-view-model,
+      ytm-shorts-lockup-view-model-v2
+    ),
+    grid-shelf-view-model:has(
+      ytm-shorts-lockup-view-model,
+      ytm-shorts-lockup-view-model-v2
+    ),
+    ytd-video-renderer:has(a#thumbnail[href^="/shorts/"]),
+    ytd-guide-entry-renderer:has(a[title="Shorts"]),
+    ytd-mini-guide-entry-renderer[aria-label="Shorts"]
+  ) {
+  display: none !important;
+}
+
+/* ===== HIDE END SCREENS ===== */
+html.iptube-hide-end-screens
+  :is(
+    .ytp-ce-element,
+    .ytp-ce-covering-overlay,
+    .ytp-ce-element-show,
+    .ytp-ce-channel,
+    .ytp-ce-video,
+    .ytp-ce-playlist,
+    .ytp-ce-website-group,
+    .ytp-ce-expanding-overlay,
+    .ytp-ce-expanding-image,
+    .ytp-ce-shadow,
+    .ytp-endscreen-content,
+    .ytp-endscreen-previous,
+    .ytp-endscreen-next,
+    .html5-endscreen,
+    .videowall-endscreen
+  ) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* ===== COMMENTS BELOW THE VIDEO =====
+   Only in the two-column watch layout, where comments are also shown below the
+   player. Shorts and the narrow single-column layout keep their comments panel. */
+html.iptube-comments-below
+  ytd-watch-flexy[is-two-columns_]
+  ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"] {
+  display: none !important;
+}
+
+/* ===== FOUR-COLUMN HOME GRID (wide windows only) ===== */
+@media (min-width: 1280px) {
+  html.iptube-four-columns ytd-rich-grid-renderer {
+    --ytd-rich-grid-items-per-row: 4 !important;
+    --ytd-rich-grid-posts-per-row: 4 !important;
+    --ytd-rich-grid-movies-per-row: 4 !important;
+    --ytd-rich-grid-game-cards-per-row: 4 !important;
+  }
+
+  html.iptube-four-columns
+    ytd-rich-grid-renderer
+    #contents.ytd-rich-grid-renderer {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    grid-auto-flow: row !important;
+  }
+
+  html.iptube-four-columns ytd-rich-grid-row {
+    display: contents !important;
+  }
+
+  html.iptube-four-columns ytd-rich-grid-row #contents.ytd-rich-grid-row {
+    display: contents !important;
+  }
+
+  html.iptube-four-columns ytd-rich-item-renderer[rendered-from-rich-grid] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  html.iptube-four-columns ytd-rich-section-renderer,
+  html.iptube-four-columns
+    ytd-rich-grid-renderer
+    #contents.ytd-rich-grid-renderer
+    > ytd-continuation-item-renderer {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+
+/* ===== VOLUME BOOST SLIDER (0-500%) ===== */
+html.iptube-volume-boost .ytp-volume-panel {
+  min-width: 112px !important;
+  overflow: visible !important;
+}
+
+html.iptube-volume-boost .ytp-volume-panel .ytp-volume-slider {
+  width: 100px !important;
+}
+
+html.iptube-volume-boost .ctf-volume-boost-slider {
+  position: relative !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  background: linear-gradient(
+      rgba(255, 255, 255, 0.25),
+      rgba(255, 255, 255, 0.25)
+    )
+    center / 100% 4px no-repeat !important;
+}
+
+/* The native handle position is YouTube's 0-100% scale; hide it and draw the
+   0-500% fill instead. */
+html.iptube-volume-boost .ctf-volume-boost-slider .ytp-volume-slider-handle {
+  opacity: 0 !important;
+}
+
+html.iptube-volume-boost .ctf-volume-boost-slider::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  margin-top: -2px;
+  background: linear-gradient(
+    90deg,
+    var(--ipt-accent, #ffffff) 0%,
+    var(--ipt-accent, #ffffff) 20%,
+    var(--ipt-secondary, #ff5c5c) 100%
+  );
+  transform-origin: left center;
+  transform: scaleX(var(--ctf-volume-ratio, 0.2));
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+html.iptube-volume-boost .ctf-volume-boost-slider[data-ctf-volume]::after {
+  content: attr(data-ctf-volume) "%";
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(28, 28, 28, 0.9);
+  color: #fff;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font:
+    600 12px Roboto,
+    Arial,
+    sans-serif;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+html.iptube-volume-boost .ctf-volume-boost-slider:hover::after,
+html.iptube-volume-boost .ctf-volume-boost-slider:active::after {
+  opacity: 1;
+}
+
+/* ===== PLAYER BUTTONS (loop, spatial audio) ===== */
+.ytp-loop-button.ytp-loop-enabled svg path,
+.ytp-loop-button:hover svg path {
+  fill: #3ea6ff !important;
+}
+
+.ytp-dolby-atmos-button {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.ytp-dolby-atmos-button img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  opacity: 0.9;
+  transition:
+    opacity 0.2s ease,
+    filter 0.2s ease;
+}
+
+.ytp-dolby-atmos-button:hover img {
+  opacity: 1;
+}
+
+.ytp-dolby-atmos-button.ytp-dolby-enabled img {
+  opacity: 1;
+  filter: brightness(1.3) sepia(1) hue-rotate(80deg) saturate(3)
+    drop-shadow(0 0 4px rgba(0, 255, 0, 0.6));
+}
+
+/* ===== SMART SIDEBAR (opt-in) ===== */
+html.iptube-smart-sidebar [data-iptube-sidebar-list] {
+  display: flex !important;
+  flex-direction: column;
+}
+
+html.iptube-smart-sidebar [data-iptube-duplicate] {
+  display: none !important;
+}
+
+html.iptube-smart-sidebar [data-ctf-curated="true"] {
+  outline: 1px solid
+    color-mix(in srgb, var(--ipt-accent, #f9d423) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+#ctf-curated-sidebar-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+  color: var(--ipt-accent, #f9d423);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

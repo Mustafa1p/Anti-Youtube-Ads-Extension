@@ -15,6 +15,57 @@ document.addEventListener("DOMContentLoaded", () => {
     .catch(() =>
       showStatus("Could not load ad blocking settings. Reopen the popup.")
     );
+  const reloadTabsButton = document.getElementById("reloadTabs");
+  const blockedCount = document.getElementById("blockedCount");
+  const resetCountButton = document.getElementById("resetCount");
+  const numberFormat = new Intl.NumberFormat();
+
+  async function refreshBlockedCount() {
+    try {
+      const reply = await chrome.runtime.sendMessage({
+        type: "GET_BLOCK_STATS"
+      });
+      const count = Number(reply?.blockedRequestCount);
+      blockedCount.textContent = `Blocked requests: ${numberFormat.format(Number.isFinite(count) ? count : 0)}`;
+    } catch {
+      blockedCount.textContent = "Blocked requests: unavailable";
+    }
+  }
+  resetCountButton.addEventListener("click", async () => {
+    resetCountButton.disabled = true;
+    try {
+      await chrome.runtime.sendMessage({ type: "RESET_BLOCK_STATS" });
+    } finally {
+      resetCountButton.disabled = false;
+      refreshBlockedCount();
+    }
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.blockedRequestCount) refreshBlockedCount();
+  });
+  refreshBlockedCount();
+
+  // Reloading discards responses and page state from before the change.
+  reloadTabsButton.addEventListener("click", async () => {
+    reloadTabsButton.disabled = true;
+    try {
+      const tabs = await chrome.tabs.query({
+        url: "https://www.youtube.com/*"
+      });
+      await Promise.all(tabs.map((tab) => chrome.tabs.reload(tab.id)));
+      reloadTabsButton.hidden = true;
+      showStatus(
+        tabs.length
+          ? `Reloaded ${tabs.length} YouTube tab${tabs.length === 1 ? "" : "s"}.`
+          : "No open YouTube tabs to reload."
+      );
+    } catch {
+      showStatus("Could not reload YouTube tabs. Refresh them manually.");
+    } finally {
+      reloadTabsButton.disabled = false;
+    }
+  });
+
   adBlockingInput.addEventListener("change", async () => {
     const enabled = adBlockingInput.checked;
     adBlockingInput.disabled = true;
@@ -24,6 +75,7 @@ document.addEventListener("DOMContentLoaded", () => {
         enabled
       });
       if (!result?.ok) throw new Error("Could not change blocking");
+      reloadTabsButton.hidden = false;
       showStatus("Saved. Reload open YouTube tabs to finish applying.");
     } catch {
       adBlockingInput.checked = !enabled;
@@ -34,34 +86,98 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   const featureInputs = new Map();
   const categoryInputs = new Map();
+  // [key, title, hint, list element id]
   const featureDefinitions = [
     [
       "sponsorBlock",
       "SponsorBlock",
-      "Skip community-marked segments · optional service"
+      "Skip community-marked segments · optional service",
+      "featureList"
     ],
     [
       "highestQuality",
       "Highest available quality",
-      "Request the best resolution offered by the player"
+      "Request the best resolution offered by the player",
+      "featureList"
+    ],
+    [
+      "volumeBoost",
+      "Volume boost up to 500%",
+      "Extended player slider; arrow keys work while the player has focus",
+      "featureList"
+    ],
+    [
+      "playerButtons",
+      "Loop & spatial audio buttons",
+      "Extra buttons in the player controls",
+      "featureList"
     ],
     [
       "audioOnly",
       "Audio mode",
-      "Hide the picture; keep audio and playback controls"
+      "Hide the picture; keep audio and playback controls",
+      "featureList"
     ],
     [
       "upgradeThumbnails",
       "Sharper thumbnails",
-      "Load higher-resolution artwork when available"
+      "Load higher-resolution artwork when available",
+      "featureList"
     ],
-    ["showClock", "On-screen clock", "Your local time, always within view"],
-    ["hideLogo", "Hide header logo", "A quieter YouTube header"],
-    ["reduceMotion", "Reduce theme motion", "Stop decorative theme animations"],
+    [
+      "showClock",
+      "On-screen clock",
+      "Your local time, always within view",
+      "featureList"
+    ],
+    ["hideLogo", "Hide header logo", "A quieter YouTube header", "featureList"],
+    [
+      "reduceMotion",
+      "Reduce theme motion",
+      "Stop decorative theme animations",
+      "featureList"
+    ],
     [
       "cinematicEffects",
       "Cinematic effects",
-      "Stranger Things timeline + your ambilight playlist"
+      "Stranger Things timeline + your ambilight playlist",
+      "featureList"
+    ],
+    [
+      "hideShorts",
+      "Hide Shorts",
+      "Shorts shelves, cards, search results and the Shorts menu entry",
+      "layoutList"
+    ],
+    [
+      "hideEndScreens",
+      "Hide end screens",
+      "Cards and video walls that cover the end of a video",
+      "layoutList"
+    ],
+    [
+      "commentsBelowVideo",
+      "Comments below the video",
+      "Hide the side comments panel in the wide two-column layout",
+      "layoutList"
+    ],
+    [
+      "fourColumnGrid",
+      "Four-column home grid",
+      "Applies to wide windows (1280px and up)",
+      "layoutList"
+    ],
+    [
+      "smartSidebar",
+      "Smart sidebar order",
+      "Move recommendations similar to the current video to the top",
+      "layoutList"
+    ],
+    [
+      "autoRelatedChip",
+      "Open the Related filter",
+      "Select the sidebar's Related chip once per video",
+      "layoutList"
     ]
   ];
 
@@ -82,7 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  for (const [key, title, hint] of featureDefinitions) {
+  for (const [key, title, hint, listId] of featureDefinitions) {
     const row = document.createElement("label");
     row.className = "feature-row";
     const copy = document.createElement("span");
@@ -101,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
     input.addEventListener("change", () => saveSetting(key, input.checked));
     featureInputs.set(key, input);
     row.append(copy, input);
-    document.getElementById("featureList").appendChild(row);
+    document.getElementById(listId).appendChild(row);
   }
 
   const categoryLabels = {
@@ -111,7 +227,8 @@ document.addEventListener("DOMContentLoaded", () => {
     selfpromo: "Self promotion",
     interaction: "Interaction reminders",
     music_offtopic: "Non-music sections",
-    preview: "Recaps / previews"
+    preview: "Recaps / previews",
+    filler: "Filler / tangents"
   };
   for (const category of FeatureSettings.CATEGORIES) {
     const label = document.createElement("label");
@@ -143,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Serialize read/modify/write operations so rapid clicks cannot lose changes.
   function enqueueUpdate(operation) {
     pendingUpdate = pendingUpdate.then(operation).catch((error) => {
-      console.error("[Stranger Things] Video settings update failed", error);
+      console.error("[IPTUBE] Settings update failed", error);
       showStatus(
         "Could not save settings. Please reopen the popup and try again."
       );
@@ -202,6 +319,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   enqueueUpdate(async () => renderList(await VideoSettings.load()));
   enqueueUpdate(async () => renderSettings(await FeatureSettings.load()));
+  // Keep switches in sync if settings change in another window.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[FeatureSettings.STORAGE_KEY])
+      renderSettings(
+        FeatureSettings.normalize(changes[FeatureSettings.STORAGE_KEY].newValue)
+      );
+  });
   addButton.addEventListener("click", addVideo);
   videoInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") addVideo();

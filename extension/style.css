@@ -419,8 +419,6 @@
 
   /* Floating "Particles" - REMOVED for performance (created 50+ extra compositing layers) */
 
-  /* --- REMOVED ELEMENTS --- */
-  /* Hide "Playables", "Shorts", and other interruption shelves */
   /* --- SPECIAL EVENTS / EASTER EGGS --- */
 
   /* Complete Blackout */
@@ -637,22 +635,7 @@
     }
   }
 
-  /* --- REMOVED ELEMENTS & CLEANUP --- */
-
-  /* HIDE SHORTS (User Request) */
-  ytd-rich-section-renderer,
-/* Home page shelves (Shorts, Playables) */
-ytd-reel-shelf-renderer,
-/* Specific Shorts shelf */
-ytm-shorts-lockup-view-model-v2,
-/* Specific Shorts Container */
-ytm-shorts-lockup-view-model,
-ytd-shorts-lockup-view-model,
-[title="Shorts"],
-[aria-label="Shorts"],
-a[href^="/shorts/"] {
-    display: none !important;
-  }
+  /* Shorts hiding moved to layout.css ("Hide Shorts" toggle, all themes). */
 
   /* AMBILIGHT FULLSCREEN OVERLAY */
   .st-ambilight-screen {

@@ -7,7 +7,8 @@ const FeatureSettings = (() => {
     "selfpromo",
     "interaction",
     "music_offtopic",
-    "preview"
+    "preview",
+    "filler"
   ]);
   const DEFAULTS = Object.freeze({
     sponsorBlock: false,
@@ -18,7 +19,17 @@ const FeatureSettings = (() => {
     showClock: false,
     hideLogo: false,
     reduceMotion: false,
-    cinematicEffects: true
+    cinematicEffects: true,
+    // Player tools: volume boost (up to 500%), loop and spatial-audio buttons.
+    volumeBoost: true,
+    playerButtons: true,
+    // Page layout and cleanup.
+    hideShorts: true,
+    hideEndScreens: true,
+    commentsBelowVideo: true,
+    fourColumnGrid: true,
+    smartSidebar: false,
+    autoRelatedChip: false
   });
 
   function normalize(value) {

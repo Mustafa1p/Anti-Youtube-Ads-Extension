@@ -10,7 +10,7 @@
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run validate && npm test",
     "package": "npm run validate && node scripts/package.cjs",
-    "assets:generate": "node scripts/generate-theme.cjs && prettier --write \"extension/background/*.svg\" extension/spatial-audio.svg",
+    "assets:generate": "node scripts/generate-theme.cjs && node scripts/generate-icons.cjs && prettier --write \"extension/background/*.svg\" extension/spatial-audio.svg",
     "test:themes": "node scripts/theme-smoke.cjs",
     "test:updates": "node scripts/update-smoke.cjs"
   },
