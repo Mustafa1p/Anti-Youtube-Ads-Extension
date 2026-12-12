@@ -7,7 +7,7 @@
 Movie and gaming themes, live switching, GitHub release checks, and playback tools for desktop YouTube.
 
 [![Download ZIP](https://img.shields.io/badge/⬇_Download-ZIP-e52b48?style=for-the-badge)](https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/latest/download/iptube-browser-extension.zip)
-[![Latest release](https://img.shields.io/badge/Release-v2.4.0-3c805c?style=for-the-badge)](https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/tag/v2.4.0)
+[![Latest release](https://img.shields.io/badge/Release-v2.5.0-3c805c?style=for-the-badge)](https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/tag/v2.5.0)
 [![Quick install](https://img.shields.io/badge/⚡_Quick-Install-24212b?style=for-the-badge)](#quick-install)
 [![Watch the demo](https://img.shields.io/badge/▶_Enter-The_Upside_Down-a81d35?style=for-the-badge)](https://www.youtube.com/watch?v=SkcO47UDzzY&list=RDSkcO47UDzzY&start_radio=1)
 
@@ -21,7 +21,7 @@ Movie and gaming themes, live switching, GitHub release checks, and playback too
 
 _Actual v2.4.0 Chromium capture. The theme changes the interface while videos and thumbnails keep their original colors._
 
-**New in v2.4.0:** a nine-card theme picker, immediate switching across open tabs, original YouTube appearance restoration, and automatic GitHub update checks. [See the release notes](https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/tag/v2.4.0).
+**New in v2.5.0:** volume and spatial-audio fixes, first-load ad cleanup, a switch for every page tweak, a blocked-request counter, SponsorBlock progress-bar markers with Unskip, and a smart sidebar that never removes videos. [See the release notes](https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/tag/v2.5.0).
 
 [Choose a theme](#theme-studio) · [Install](#quick-install) · [Update an existing installation](#updates-from-github) · [Development](#development)
 
@@ -258,7 +258,7 @@ npm run test:updates
 
 `test:browser` verifies playback cleanup and recovery controls. `test:themes` exercises all nine themes, rendered colors and controls, native restoration, saved selection, multiple tabs, SPA header replacement, keyboard activation, and timeline cleanup. `test:updates` exercises new/current releases, toolbar badges, exact download links, cached reopen, scheduled alarms, and offline handling using controlled GitHub responses in an actual MV3 service worker.
 
-For live verification, reload the extension and check regular playback, SPA navigation, the popup, demo boundaries, and **Check for updates** against GitHub. The v2.4.0 release passed all 31 automated tests, the packaged Chromium checks, and GitHub CI on Windows/Ubuntu with Node 22/24. The public release ZIP's integrity and the updater's real GitHub request were also verified. Edge/Brave and signed-in account layouts were not tested. Screenshots in this README are real Chromium captures.
+For live verification, reload the extension and check regular playback, SPA navigation, the popup, demo boundaries, and **Check for updates** against GitHub. The v2.5.0 release passed all 48 automated tests, 11 mutation checks, and the packaged Chromium checks. Edge/Brave and signed-in account layouts were not tested. Screenshots in this README are real Chromium captures.
 
 ## Troubleshooting
 
