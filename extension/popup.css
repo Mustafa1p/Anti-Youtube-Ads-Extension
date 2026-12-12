@@ -189,10 +189,40 @@ summary {
   accent-color: var(--red);
   margin: 0;
 }
-.ambilight-section {
+.ambilight-section,
+.layout-section {
   border-top: 1px solid #30202a;
   margin-top: 22px;
   padding-top: 21px;
+}
+.blocking-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -2px 0 12px;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 10px;
+}
+#blockedCount {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.blocking-tools button {
+  border: 1px solid #4a2c38;
+  border-radius: 5px;
+  background: #1c1219;
+  color: #f5edf0;
+  font-size: 10px;
+  padding: 5px 9px;
+}
+.blocking-tools button:hover {
+  border-color: var(--red);
+}
+#reloadTabs {
+  background: #b92540;
+  border-color: #b92540;
+  font-weight: 700;
 }
 .section-description {
   color: var(--muted);

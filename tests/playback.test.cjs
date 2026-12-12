@@ -166,7 +166,8 @@ test("response hook scopes URLs and preserves failures, revivers and malformed J
 function blockingService({
   saved = false,
   failRules = false,
-  failStorage = false
+  failStorage = false,
+  scripting = undefined
 } = {}) {
   let enabled = saved;
   let rulesEnabled = null;
@@ -174,6 +175,7 @@ function blockingService({
   const context = vm.createContext({
     console,
     chrome: {
+      scripting,
       storage: {
         local: {
           get: async () => ({ adBlockingEnabled: enabled }),
@@ -227,6 +229,79 @@ test("failed pause reports failure and storage failure restores the preceding ne
   assert.equal(storage.state().rulesEnabled, true);
 });
 
+function scriptingMock(initial = []) {
+  const registered = new Map(initial.map((script) => [script.id, script]));
+  const calls = [];
+  return {
+    registered,
+    calls,
+    async getRegisteredContentScripts({ ids }) {
+      return ids
+        .filter((id) => registered.has(id))
+        .map((id) => registered.get(id));
+    },
+    async registerContentScripts(scripts) {
+      calls.push("register");
+      for (const script of scripts) {
+        if (registered.has(script.id)) throw new Error("Duplicate script ID");
+        registered.set(script.id, script);
+      }
+    },
+    async unregisterContentScripts({ ids }) {
+      calls.push("unregister");
+      ids.forEach((id) => registered.delete(id));
+    }
+  };
+}
+
+test("first-load cleanup is registered at document_start only while blocking is on", async () => {
+  const scripting = scriptingMock();
+  const { service } = blockingService({ saved: true, scripting });
+  await service.sync();
+  const script = scripting.registered.get("iptube-early-ad-cleanup");
+  assert.deepEqual(Array.from(script.js), [
+    "earlyCleanupFlag.js",
+    "earlyPatch.js"
+  ]);
+  assert.equal(script.world, "MAIN");
+  assert.equal(script.runAt, "document_start");
+  assert.equal(script.persistAcrossSessions, true);
+  // Already registered with the same files: no churn on every worker start.
+  await service.sync();
+  assert.deepEqual(scripting.calls, ["register"]);
+  await service.setEnabled(false);
+  assert.equal(scripting.registered.size, 0);
+  await service.setEnabled(true);
+  assert.equal(scripting.registered.size, 1);
+  // An outdated registration from an older version is replaced.
+  const stale = scriptingMock([
+    { id: "iptube-early-ad-cleanup", js: ["earlyPatch.js"] }
+  ]);
+  await blockingService({ saved: true, scripting: stale }).service.sync();
+  assert.deepEqual(stale.calls, ["unregister", "register"]);
+  assert.equal(stale.registered.get("iptube-early-ad-cleanup").js.length, 2);
+});
+
+test("the cleanup flag marks the page on without overriding a live pause", () => {
+  const attributes = {};
+  const root = {
+    hasAttribute: (name) => name in attributes,
+    setAttribute: (name, value) => {
+      attributes[name] = value;
+    }
+  };
+  const run = () =>
+    vm.runInContext(
+      source("earlyCleanupFlag.js"),
+      vm.createContext({ document: { documentElement: root } })
+    );
+  run();
+  assert.equal(attributes["data-iptube-ad-cleanup"], "on");
+  attributes["data-iptube-ad-cleanup"] = "off";
+  run();
+  assert.equal(attributes["data-iptube-ad-cleanup"], "off");
+});
+
 test("network blocking stays on YouTube ad endpoints and leaves media and telemetry alone", () => {
   const rules = JSON.parse(source("rules/rules_1.json"));
   for (const rule of rules) {
@@ -247,6 +322,18 @@ test("network blocking stays on YouTube ad endpoints and leaves media and teleme
   assert.ok(rules.some((rule) => rule.action.type === "block"));
   const manifest = JSON.parse(source("manifest.json"));
   assert.ok(!manifest.permissions.includes("browsingData"));
+  // Media and extra YouTube hosts are not needed by any rule or script.
+  assert.ok(
+    !manifest.host_permissions.some((host) =>
+      /googlevideo|\*\.youtube/.test(host)
+    )
+  );
+  // earlyPatch.js runs only through the registration made while blocking is on.
+  assert.ok(
+    !manifest.content_scripts.some((entry) =>
+      entry.js.includes("earlyPatch.js")
+    )
+  );
   assert.ok(
     !manifest.content_scripts.some((entry) =>
       entry.js.includes("storageSanitizer.js")
@@ -261,7 +348,7 @@ test("network blocking stays on YouTube ad endpoints and leaves media and teleme
 test("DOM ad skipping uses visible native buttons without seeking content or changing player state", () => {
   const script = source("contentScript.js");
   const begin = script.indexOf("function scrubPlayerAds()");
-  const end = script.indexOf("function pruneSponsoredRichItems", begin);
+  const end = script.indexOf("/**", begin);
   let enabled = true,
     ad = false,
     visible = true,

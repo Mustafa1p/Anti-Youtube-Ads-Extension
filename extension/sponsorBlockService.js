@@ -3,6 +3,10 @@ const SponsorBlockService = (() => {
   const cache = new Map();
   const inFlight = new Map();
   const CACHE_TTL_MS = 30 * 60 * 1000;
+  const SERVERS = Object.freeze([
+    "https://sponsor.ajay.app",
+    "https://sponsorblock.inf.re"
+  ]);
 
   function normalizeSegments(segments, categories) {
     if (!Array.isArray(segments)) return [];
@@ -35,22 +39,36 @@ const SponsorBlockService = (() => {
     )
       .join("")
       .slice(0, 4);
-    const url = new URL(
-      `https://sponsorblock.inf.re/api/skipSegments/${prefix}`
-    );
-    url.searchParams.set("categories", JSON.stringify(categories));
-    const response = await fetch(url.href, {
-      credentials: "omit",
-      signal: AbortSignal.timeout(8000)
-    });
-    if (response.status === 404) return [];
-    if (!response.ok) throw new Error(`SponsorBlock HTTP ${response.status}`);
-    const data = await response.json();
-    if (!Array.isArray(data)) throw new Error("Invalid SponsorBlock response");
-    return normalizeSegments(
-      data.find((item) => item?.videoID === videoId)?.segments,
-      categories
-    );
+    let lastError;
+    // The official API first; the mirror only when it is unreachable or overloaded.
+    for (const server of SERVERS) {
+      const url = new URL(`${server}/api/skipSegments/${prefix}`);
+      url.searchParams.set("categories", JSON.stringify(categories));
+      let response;
+      try {
+        response = await fetch(url.href, {
+          credentials: "omit",
+          signal: AbortSignal.timeout(8000)
+        });
+      } catch (error) {
+        lastError = error;
+        continue;
+      }
+      if (response.status === 404) return [];
+      if (!response.ok) {
+        lastError = new Error(`SponsorBlock HTTP ${response.status}`);
+        if (response.status === 429 || response.status >= 500) continue;
+        throw lastError;
+      }
+      const data = await response.json();
+      if (!Array.isArray(data))
+        throw new Error("Invalid SponsorBlock response");
+      return normalizeSegments(
+        data.find((item) => item?.videoID === videoId)?.segments,
+        categories
+      );
+    }
+    throw lastError ?? new Error("SponsorBlock unavailable");
   }
 
   async function getSegments(videoId) {
@@ -74,5 +92,5 @@ const SponsorBlockService = (() => {
     return request;
   }
 
-  return Object.freeze({ getSegments, normalizeSegments });
+  return Object.freeze({ SERVERS, getSegments, normalizeSegments });
 })();

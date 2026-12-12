@@ -97,17 +97,34 @@
             disabled
           />
         </label>
+        <div class="blocking-tools">
+          <span id="blockedCount" role="status">Blocked requests: …</span>
+          <button id="resetCount" type="button">Reset</button>
+          <button id="reloadTabs" type="button" hidden>
+            Reload YouTube tabs
+          </button>
+        </div>
         <div id="featureList" class="feature-list"></div>
         <details class="sponsor-details">
           <summary>SponsorBlock categories &amp; privacy</summary>
           <p>
             Optional community segment skipping. When enabled, a four-character
-            SHA-256 prefix of the current video ID is sent to
-            sponsorblock.inf.re. Your IP address is visible to that service. No
-            account or cookies are sent.
+            SHA-256 prefix of the current video ID is sent to the official
+            SponsorBlock API (sponsor.ajay.app), or to the sponsorblock.inf.re
+            mirror only when the official server is unreachable. Your IP address
+            is visible to that service. No account or cookies are sent. Skipped
+            segments are marked on the progress bar, and every skip offers an
+            Unskip button.
           </p>
           <div id="sponsorCategories" class="category-list"></div>
         </details>
+      </section>
+      <section aria-labelledby="layoutTitle" class="layout-section">
+        <div class="section-heading">
+          <h2 id="layoutTitle">PAGE LAYOUT &amp; CLEANUP</h2>
+          <span>ANY THEME</span>
+        </div>
+        <div id="layoutList" class="feature-list"></div>
       </section>
       <section aria-labelledby="ambilightTitle" class="ambilight-section">
         <div class="section-heading">

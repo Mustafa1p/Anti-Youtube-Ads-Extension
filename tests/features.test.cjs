@@ -28,7 +28,12 @@ test("feature preferences use typed defaults and allow only supported categories
   ]);
 });
 
-function sponsorService({ enabled = true, response, status = 200 } = {}) {
+function sponsorService({
+  enabled = true,
+  response,
+  status = 200,
+  statusFor = () => status
+} = {}) {
   const requests = [];
   let fail = false;
   const context = settingsContext({
@@ -46,7 +51,12 @@ function sponsorService({ enabled = true, response, status = 200 } = {}) {
     fetch: async (url, options) => {
       requests.push({ url, options });
       if (fail) throw new Error("offline");
-      return { status, ok: status === 200, json: async () => response || [] };
+      const code = statusFor(new URL(url).origin);
+      return {
+        status: code,
+        ok: code === 200,
+        json: async () => response || []
+      };
     }
   });
   vm.runInContext(source("sponsorBlockService.js"), context);
@@ -109,9 +119,46 @@ test("SponsorBlock handles missing entries and retries after network failures", 
   const offline = sponsorService();
   offline.setFail(true);
   await assert.rejects(offline.service.getSegments("SkcO47UDzzY"), /offline/);
+  // Both the official server and the mirror were tried, then nothing was cached.
+  assert.equal(offline.requests.length, 2);
   offline.setFail(false);
   await offline.service.getSegments("SkcO47UDzzY");
-  assert.equal(offline.requests.length, 2);
+  assert.equal(offline.requests.length, 3);
+});
+
+test("SponsorBlock uses the official API and falls back to the mirror only when it fails", async () => {
+  const id = "SkcO47UDzzY";
+  const origins = (requests) =>
+    requests.map((item) => new URL(item.url).origin);
+  const healthy = sponsorService();
+  await healthy.service.getSegments(id);
+  assert.deepEqual(origins(healthy.requests), ["https://sponsor.ajay.app"]);
+  const overloaded = sponsorService({
+    response: [
+      { videoID: id, segments: [{ category: "sponsor", segment: [1, 4] }] }
+    ],
+    statusFor: (origin) => (origin === "https://sponsor.ajay.app" ? 503 : 200)
+  });
+  assert.equal((await overloaded.service.getSegments(id)).length, 1);
+  assert.deepEqual(origins(overloaded.requests), [
+    "https://sponsor.ajay.app",
+    "https://sponsorblock.inf.re"
+  ]);
+  // "No segments" and client errors are answers, not outages.
+  const none = sponsorService({ status: 404 });
+  await none.service.getSegments(id);
+  assert.equal(none.requests.length, 1);
+  const rejected = sponsorService({ status: 400 });
+  await assert.rejects(rejected.service.getSegments(id), /HTTP 400/);
+  assert.equal(rejected.requests.length, 1);
+});
+
+test("the filler category is supported", () => {
+  const settings = vm.runInContext(
+    'FeatureSettings.normalize({ sponsorCategories: ["filler"] })',
+    settingsContext()
+  );
+  assert.deepEqual(Array.from(settings.sponsorCategories), ["filler"]);
 });
 
 test("highest-quality bridge selects available resolution, avoids repeated forcing, and restores auto", () => {
@@ -183,7 +230,32 @@ test("segment skipping merges overlaps, ignores ads, and discards stale navigati
     },
     removeEventListener() {}
   };
-  const element = () => ({ setAttribute() {}, remove() {}, textContent: "" });
+  let toast = null;
+  const element = (tagName) => {
+    const listeners = {};
+    const node = {
+      tagName,
+      children: [],
+      style: {},
+      dataset: {},
+      textContent: "",
+      setAttribute() {},
+      remove() {
+        if (node === toast) toast = null;
+      },
+      addEventListener(name, callback) {
+        listeners[name] = callback;
+      },
+      click: () => listeners.click?.(),
+      replaceChildren(...children) {
+        node.children = children;
+      },
+      append(...children) {
+        node.children.push(...children);
+      }
+    };
+    return node;
+  };
   const context = settingsContext({
     URLSearchParams,
     location,
@@ -192,10 +264,18 @@ test("segment skipping merges overlaps, ignores ads, and discards stale navigati
     window: { postMessage() {} },
     document: {
       documentElement: { classList: { toggle() {} } },
-      body: { appendChild() {} },
+      body: {
+        appendChild(node) {
+          if (node.id === "iptube-feature-toast") toast = node;
+        }
+      },
       createElement: element,
       getElementById: (id) =>
-        id === "movie_player" ? { classList: { contains: () => isAd } } : null,
+        id === "movie_player"
+          ? { classList: { contains: () => isAd } }
+          : id === "iptube-feature-toast"
+            ? toast
+            : null,
       querySelector: () => video,
       querySelectorAll: () => [],
       addEventListener(name, callback) {
@@ -228,6 +308,20 @@ test("segment skipping merges overlaps, ignores ads, and discards stale navigati
   });
   vm.runInContext(source("browserFeatures.js"), context);
   vm.runInContext("BrowserFeatures.start()", context);
+  await new Promise((resolve) => setImmediate(resolve));
+  responses.at(-1)({
+    segments: [{ segment: [10, 20] }, { segment: [18, 30] }]
+  });
+  assert.equal(video.currentTime, 30);
+  // Unskip returns to where the skip started and leaves those segments alone.
+  const unskip = toast.children.find((node) => node.tagName === "button");
+  assert.equal(unskip.textContent, "Unskip");
+  unskip.click();
+  assert.equal(video.currentTime, 12);
+  videoEvents.timeupdate();
+  assert.equal(video.currentTime, 12);
+  // Ignored segments are per video: a new page load of the same id starts clean.
+  vm.runInContext("BrowserFeatures.stop(); BrowserFeatures.start()", context);
   await new Promise((resolve) => setImmediate(resolve));
   responses.at(-1)({
     segments: [{ segment: [10, 20] }, { segment: [18, 30] }]

@@ -40,6 +40,33 @@ html.iptube-hide-logo ytd-topbar-logo-renderer {
 #iptube-feature-toast {
   bottom: 86px;
   left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#iptube-feature-toast button {
+  pointer-events: auto;
+  cursor: pointer;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  color: #fff;
+  background: #ad233b;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+#iptube-sb-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 34;
+}
+#iptube-sb-markers > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  opacity: 0.85;
 }
 html.iptube-reduce-motion body::before,
 html.iptube-reduce-motion body::after,

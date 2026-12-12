@@ -66,8 +66,6 @@
     lastSelection = "";
     applyQuality();
   });
-  const interval = setInterval(applyQuality, 2000);
-  window.addEventListener("pagehide", () => clearInterval(interval), {
-    once: true
-  });
+  // No pagehide teardown: a page restored from the back/forward cache must keep working.
+  setInterval(applyQuality, 2000);
 })();

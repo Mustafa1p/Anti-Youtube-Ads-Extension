@@ -21,7 +21,7 @@ There are no runtime npm dependencies. Prettier is a pinned development dependen
 - **Ad rules:** edit only `extension/rules/rules_1.json`; rule IDs must be unique positive integers. Chrome generates `_metadata` locally; never commit it.
 - **Content scripts:** respect `extension/manifest.json` ordering. The classic isolated-world scripts share a lexical scope; feature definitions load before `contentScript.js` starts them.
 - **Theme:** edit `style.css` and `backgroundRandomizer.js`. Original SVG backgrounds and the audio icon can be regenerated with `npm run assets:generate`.
-- **Development diagnostics:** `scripts/diagnostic.js` is a manual console helper, excluded from the runtime ZIP. It is not a supported video-download feature.
+- **Page layout switches:** add the key in `featureSettings.js`, its root class in `pageSettings.js`, and CSS gated on that class in `layout.css`. Prefer hiding with CSS over removing YouTube's nodes.
 
 Paths above are inside `extension/` unless prefixed otherwise. See [the architecture and source map](README.md#how-the-browser-extension-works) and [browser implementation notes](docs/architecture.md).
 
