@@ -139,7 +139,14 @@ html.iptube-comments-below
     display: contents !important;
   }
 
-  html.iptube-four-columns ytd-rich-item-renderer[rendered-from-rich-grid] {
+  /* Match cards by position, not by YouTube's rendered-from-rich-grid attribute:
+     it is not always present, and an unmatched card keeps YouTube's own
+     "100% / items-per-row" width, shrinking to a quarter of its grid cell.
+     Shelf cards have a different parent and keep their native size. */
+  html.iptube-four-columns
+    ytd-rich-grid-renderer
+    #contents:is(.ytd-rich-grid-renderer, .ytd-rich-grid-row)
+    > ytd-rich-item-renderer {
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;

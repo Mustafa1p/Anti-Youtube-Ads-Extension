@@ -268,6 +268,9 @@
   ytd-rich-item-renderer,
   ytd-compact-video-renderer {
     background-color: rgba(10, 0, 0, 0.6);
+    /* Keep the padding and border inside YouTube's computed card width;
+       otherwise the last card of every row wraps to the next line. */
+    box-sizing: border-box;
     padding: 8px;
     border-radius: 8px;
     transition: all 0.2s ease-out;

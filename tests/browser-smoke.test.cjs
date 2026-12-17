@@ -32,7 +32,8 @@ async function runSmoke(workerError, executablePath) {
       adBlockingEnabled: false
     }
   ];
-  const pageResults = [undefined, "UNPLAYABLE", [1], undefined];
+  const gridWidths = { marked: 388, unmarked: 388, row: 388, shelf: 384 };
+  const pageResults = [undefined, "UNPLAYABLE", gridWidths, [1], undefined];
   const locator = {
     waitFor: async () => {},
     isChecked: async () => checked,
@@ -50,7 +51,8 @@ async function runSmoke(workerError, executablePath) {
     waitForFunction: async () => {},
     evaluate: async () => inBrowserRealm(pageResults.shift()),
     locator: () => locator,
-    screenshot: async () => {}
+    screenshot: async () => {},
+    setViewportSize: async () => {}
   };
   const worker = {
     url: () => "chrome-extension://test/background.js",
