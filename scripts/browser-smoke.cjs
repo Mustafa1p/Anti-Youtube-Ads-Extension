@@ -77,6 +77,43 @@ const assert = require("node:assert/strict");
       ),
       "UNPLAYABLE"
     );
+    // Home cards must fill their grid cell with or without YouTube's
+    // rendered-from-rich-grid attribute. Shelf cards keep YouTube's width, which
+    // the default theme's card padding must not enlarge.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    const grid = await page.evaluate(() => {
+      const style = document.createElement("style");
+      style.textContent =
+        "ytd-rich-grid-renderer, ytd-rich-item-renderer, ytd-rich-section-renderer { display: block }" +
+        "ytd-rich-item-renderer { width: calc(100% / var(--ytd-rich-grid-items-per-row) - 16px); margin: 0 8px }";
+      document.head.append(style);
+      const fixture = document.getElementById("fixture");
+      const card = (name, attribute = "") =>
+        `<ytd-rich-item-renderer data-card="${name}" ${attribute}><div id="content">video</div></ytd-rich-item-renderer>`;
+      fixture.innerHTML =
+        '<ytd-rich-grid-renderer style="width:1600px"><div id="contents" class="ytd-rich-grid-renderer">' +
+        card("marked", "rendered-from-rich-grid") +
+        card("unmarked") +
+        `<ytd-rich-grid-row><div id="contents" class="ytd-rich-grid-row">${card("row")}</div></ytd-rich-grid-row>` +
+        `<ytd-rich-section-renderer><div id="contents" class="ytd-rich-shelf-renderer">${card("shelf")}</div></ytd-rich-section-renderer>` +
+        "</div></ytd-rich-grid-renderer>";
+      const widths = Object.fromEntries(
+        [...fixture.querySelectorAll("[data-card]")].map((item) => [
+          item.dataset.card,
+          Math.round(item.getBoundingClientRect().width)
+        ])
+      );
+      fixture.replaceChildren();
+      style.remove();
+      return widths;
+    });
+    // (1600 - 3 gaps of 16) / 4 = 388; the shelf card is 1600 / 4 - 16 = 384.
+    assert.deepEqual(grid, {
+      marked: 388,
+      unmarked: 388,
+      row: 388,
+      shelf: 384
+    });
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${id}/popup.html`);
     await popup.locator("#adBlockingEnabled:not([disabled])").waitFor();
@@ -162,6 +199,7 @@ const assert = require("node:assert/strict");
           "real MV3 worker loaded",
           "scoped pruning",
           "error preservation",
+          "home grid card widths",
           "popup pause",
           "DNR disabled",
           "page reload paused",

@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 2.5.0 — 2026-12-18
 
 ### Fixed
 
+- Home videos no longer shrink to tiny cards in the four-column grid when YouTube omits the `rendered-from-rich-grid` attribute from them.
+- The Stranger Things theme no longer pushes the last card of each row to the next line when the four-column grid is off or the window is narrower than 1280px.
 - Volume below 100% was applied twice once the boost audio graph existed (75% sounded like 56%). Volume is now `video.volume` up to 100% and gain only above it.
 - Toggling spatial audio stacked a new audio path each time, making playback louder on every toggle.
 - A suspended audio context no longer silences the video: the boost graph is wired only after a user gesture starts audio.

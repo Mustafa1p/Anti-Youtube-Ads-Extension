@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "IPTUBE · Theme Studio",
   "description": "YouTube ad cleanup, optional SponsorBlock, playback tools, and nine movie and gaming themes with live switching.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

@@ -15,14 +15,19 @@ const assert = require("node:assert/strict");
       args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`]
     }
   );
+  // A release one minor version newer than the build under test.
+  const [major, minor] = JSON.parse(
+    fs.readFileSync(path.join(ext, "manifest.json"), "utf8")
+  ).version.split(".");
+  const newer = `${major}.${Number(minor) + 1}.0`;
   try {
     const worker =
       context.serviceWorkers()[0] ||
       (await context.waitForEvent("serviceworker"));
     const errors = [];
     context.on("weberror", (error) => errors.push(error.error().message));
-    await worker.evaluate(() => {
-      globalThis.updateFixtureVersion = "2.5.0";
+    await worker.evaluate((version) => {
+      globalThis.updateFixtureVersion = version;
       globalThis.updateFixtureRequests = 0;
       globalThis.fetch = async (url) => {
         if (
@@ -50,19 +55,19 @@ const assert = require("node:assert/strict");
           })
         );
       };
-    });
+    }, newer);
     const page = await context.newPage();
     await page.goto(
       `chrome-extension://${new URL(worker.url()).host}/popup.html`
     );
-    await page.getByText("v2.5.0 is available", { exact: true }).waitFor();
+    await page.getByText(`v${newer} is available`, { exact: true }).waitFor();
     assert.equal(
       await worker.evaluate(() => chrome.action.getBadgeText({})),
       "NEW"
     );
     assert.equal(
       await page.locator("#downloadUpdate").getAttribute("href"),
-      "https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/download/v2.5.0/iptube-browser-extension.zip"
+      `https://github.com/Mustafa1p/Anti-Youtube-Ads-Extension/releases/download/v${newer}/iptube-browser-extension.zip`
     );
     assert.equal(
       await page.locator("#updateInstructions").getAttribute("open"),
@@ -76,7 +81,7 @@ const assert = require("node:assert/strict");
       360
     );
     await page.reload();
-    await page.getByText("v2.5.0 is available", { exact: true }).waitFor();
+    await page.getByText(`v${newer} is available`, { exact: true }).waitFor();
     assert.equal(
       await worker.evaluate(() => globalThis.updateFixtureRequests),
       1,
@@ -88,7 +93,7 @@ const assert = require("node:assert/strict");
     await page.locator("#checkUpdates").click();
     await page
       .getByText(
-        "v2.5.0 is available · last check failed; showing saved release",
+        `v${newer} is available · last check failed; showing saved release`,
         { exact: true }
       )
       .waitFor();
@@ -104,11 +109,11 @@ const assert = require("node:assert/strict");
       await worker.evaluate(() => chrome.action.getBadgeText({})),
       ""
     );
-    await worker.evaluate(() => {
-      globalThis.updateFixtureVersion = "2.5.0";
-    });
+    await worker.evaluate((version) => {
+      globalThis.updateFixtureVersion = version;
+    }, newer);
     await page.locator("#checkUpdates").click();
-    await page.getByText("v2.5.0 is available", { exact: true }).waitFor();
+    await page.getByText(`v${newer} is available`, { exact: true }).waitFor();
     await page.screenshot({
       path: "output/github-update-picker.png",
       fullPage: true
